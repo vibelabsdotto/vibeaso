@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!LICENSE
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/next.config.ts
+!web/instrumentation.ts
+!web/postcss.config.mjs
+!web/app/**
+!web/components/**
+!web/lib/**
+**/.env*
+**/*.sqlite*

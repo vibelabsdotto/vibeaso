@@ -33,3 +33,11 @@ dist/
 
 # Local reports, audits, and scratch work
 /.local/
+
+# Local verification and web output
+/.hermes/
+/web/.next/
+/web/data/
+*.tsbuildinfo
+*.sqlite*
+/web/next-env.d.ts
