@@ -1,3 +1,7 @@
+# VibeASO Web
+
+[Deutsche Web-App, Installation und Datenquellen](web/README.md) · Portierung von [hubab1/OpenASO](https://github.com/hubab1/OpenASO) unter der [MIT-Lizenz](LICENSE).
+
 # OpenASO
 
 OpenASO is a native macOS app for App Store Optimization research. It helps track App Store keyword rankings, storefront ratings and reviews, competitor visibility, and Apple Ads keyword popularity for the apps you monitor.
