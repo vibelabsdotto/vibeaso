@@ -6,6 +6,7 @@
 !web/tsconfig.json
 !web/next.config.ts
 !web/instrumentation.ts
+!web/healthcheck.mjs
 !web/postcss.config.mjs
 !web/app/**
 !web/components/**

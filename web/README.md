@@ -38,6 +38,8 @@ Nur diese Felder sind zulässig. Keine Nutzer-, Konto- oder Ereignisdaten. Datum
 
 Im Repository-Root mit dem Dockerfile bauen. Eine Instanz mit persistentem, für UID 1000 beschreibbarem Volume unter `/data` betreiben. Der Prozess läuft als `node` auf Port 3000. Die MIT-Lizenz liegt im Image unter `/app/LICENSE`. `GET /healthz` antwortet unabhängig von der Konfiguration mit HTTP 200 und leerem Body. Der Endpunkt prüft nur die Erreichbarkeit.
 
+Falls der Hoster den Docker-Healthcheck überschreibt, als Healthcheck-Typ **CMD** wählen und `node /app/healthcheck.mjs` eintragen. Das Slim-Image benötigt dafür weder curl noch wget. Das Skript prüft `http://127.0.0.1:3000/healthz` ohne Weiterleitungen und ohne Ausgabe. Nur HTTP 200 ergibt Exitcode 0. Bei anderen Statuscodes, Verbindungsfehlern oder nach drei Sekunden Wartezeit endet es mit Exitcode 1. Das Timeout beim Hoster auf mindestens fünf Sekunden setzen.
+
 Zur Laufzeit ein starkes zufälliges `VIBEASO_PASSWORD` (mindestens 20 Zeichen) und `VIBEASO_ORIGIN` (exakter öffentlicher HTTPS-Origin ohne Pfad oder abschließenden Schrägstrich) setzen. TLS am Reverse Proxy terminieren und den Origin-Header erhalten. Bei fehlender oder ungültiger Konfiguration bleiben Nutzdaten gesperrt. Kein Passwort als Build-Argument übergeben. Sitzungen laufen nach zwölf Stunden ab. Passwortwechsel entwertet vorhandene Sitzungen. Nach zehn fehlgeschlagenen Logins in fünf Minuten greift eine gemeinsame Sperre im gleitenden Zeitfenster. SQLite enthält die Nutzdaten im Klartext. Volume schützen und genügend Speicher für wachsende Ergebnislisten einplanen.
 
 ## Entwicklung und Prüfung
