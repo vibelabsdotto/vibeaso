@@ -109,7 +109,12 @@ test("production access, filled dashboard, responsive navigation and exports", a
       expect(response.status()).toBe(307);
       expect(response.headers().location).toBe("/login");
     }
-    for (const path of ["export?id=1&kind=keywords", "competitors?id=1"])
+    for (const path of [
+      "apps",
+      "dashboard?id=1",
+      "export?id=1&kind=keywords",
+      "competitors?id=1",
+    ])
       expect((await request.get(origin + "/api/" + path)).status()).toBe(401);
     for (const path of [
       "metrics/import",
@@ -257,7 +262,7 @@ test("production access, filled dashboard, responsive navigation and exports", a
       const selector = page.getByLabel("App und Land");
       const selected = await selector.inputValue();
       await button("App hinzufügen").click();
-      await page.getByRole("dialog").getByRole("combobox").selectOption("AT");
+      await page.getByRole("dialog").getByLabel("Land").selectOption("AT");
       await page.getByLabel("App-Name oder ID").fill(currentAppId);
       await button("Suchen").click();
       await page

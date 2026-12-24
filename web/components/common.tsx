@@ -97,7 +97,7 @@ export function Drawer({
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
-        <div className="grid min-w-0 gap-5 p-5">{children}</div>
+        <div className="grid min-w-0 grid-cols-1 gap-5 p-5">{children}</div>
       </SheetContent>
     </Sheet>
   );

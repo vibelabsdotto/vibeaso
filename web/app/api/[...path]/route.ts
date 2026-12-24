@@ -10,10 +10,19 @@ import {
   settings,
 } from "@/lib/auth";
 import { appId, importMetrics, words } from "@/lib/imports";
-import { lookup, search } from "@/lib/apple";
+import { provider, providers } from "@/lib/provider";
 import { schedule } from "@/lib/refresh";
 import { Problem, run } from "@/lib/db";
-import { addKeywords, competitors, download, scope, track } from "@/lib/store";
+import {
+  addKeywords,
+  competitors,
+  dashboard,
+  download,
+  listApps,
+  scope,
+  track,
+} from "@/lib/store";
+import { storeOf } from "@/lib/utils";
 import countries from "@/lib/countries.json";
 
 const country = z.string().refine((c) => countries.includes(c));
@@ -75,6 +84,9 @@ async function handle(
       throw new Problem("Bitte erneut anmelden.", 401);
     if (!post) {
       const query = request.nextUrl.searchParams;
+      if (path === "apps") return json(listApps());
+      if (path === "dashboard")
+        return json(dashboard(id.parse(Number(query.get("id")))));
       if (path === "competitors")
         return json(competitors(id.parse(Number(query.get("id")))));
       if (path === "export") {
@@ -108,17 +120,32 @@ async function handle(
     if (path === "metrics/import") return json(importMetrics(body));
     if (path === "search") {
       const q = z
-        .strictObject({ term: z.string().trim().min(1).max(100), country })
+        .strictObject({
+          term: z.string().trim().min(1).max(100),
+          country,
+          store: z.enum(["apple", "google"]).default("apple"),
+        })
         .parse(body);
-      return json(
-        appId.safeParse(q.term).success
-          ? [await lookup(q.term, q.country)]
-          : await search(q.term, q.country, 12),
-      );
+      const { lookup, search } = providers[q.store];
+      if (appId.safeParse(q.term).success && storeOf(q.term) === q.store)
+        try {
+          return json([await lookup(q.term, q.country)]);
+        } catch (e) {
+          // Namen wie „booking.com“ sehen aus wie Paketnamen.
+          if (
+            q.store === "apple" ||
+            !(e instanceof Problem) ||
+            e.status !== 404
+          )
+            throw e;
+        }
+      return json(await search(q.term, q.country, 12));
     }
     if (path === "apps") {
       const q = z.strictObject({ appId, country }).parse(body);
-      return json(track(await lookup(q.appId, q.country), q.country));
+      return json(
+        track(await provider(q.appId).lookup(q.appId, q.country), q.country),
+      );
     }
     const app = scope(z.object({ id }).parse(body).id);
     if (path === "keywords") {

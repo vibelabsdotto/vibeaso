@@ -92,8 +92,11 @@ export function competitors(id: number) {
   if (!row) throw new Problem("Messung nicht gefunden.", 404);
   return JSON.parse(row.results) as Listing[];
 }
+export function listApps() {
+  return all<App>("SELECT * FROM apps ORDER BY name,country");
+}
 export function dashboard(id?: number) {
-  const apps = all<App>("SELECT * FROM apps ORDER BY name,country");
+  const apps = listApps();
   const app = id ? scope(id) : apps.at(0);
   if (!app) return { apps, app: null };
   const keywords = all<Keyword>(

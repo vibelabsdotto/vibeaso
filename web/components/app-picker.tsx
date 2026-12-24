@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import countries from "@/lib/countries.json";
 import type { Listing } from "@/lib/apple";
+import { storeNames, type Store } from "@/lib/utils";
 import { Drawer, api, message } from "./common";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -16,12 +17,15 @@ const markets = [...countries].sort((a, b) =>
 export function AppPicker({
   close,
   initialCountry,
+  initialStore,
 }: {
   close: () => void;
   initialCountry: string;
+  initialStore: Store;
 }) {
   const router = useRouter();
-  const [country, setCountry] = useState(initialCountry),
+  const [store, setStore] = useState(initialStore),
+    [country, setCountry] = useState(initialCountry),
     [term, setTerm] = useState("");
   const [results, setResults] = useState<Listing[]>(),
     [busy, setBusy] = useState(false),
@@ -40,7 +44,7 @@ export function AppPicker({
   return (
     <Drawer
       title="App hinzufügen"
-      description="Wähle das Land des App Stores und suche nach Name oder numerischer App-ID."
+      description="Wähle Store und Land und suche nach Name oder App-ID. Bei Google Play ist die ID der Paketname, zum Beispiel com.beispiel.app."
       close={close}
     >
       <form
@@ -48,10 +52,30 @@ export function AppPicker({
         onSubmit={(e) => {
           e.preventDefault();
           act(async () =>
-            setResults(await api<Listing[]>("search", { country, term })),
+            setResults(
+              await api<Listing[]>("search", { store, country, term }),
+            ),
           );
         }}
       >
+        <label className="grid gap-1.5">
+          Store
+          <NativeSelect
+            className="w-full"
+            disabled={busy}
+            value={store}
+            onChange={(e) => {
+              setStore(e.target.value as Store);
+              setResults(undefined);
+            }}
+          >
+            {Object.entries(storeNames).map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
         <label className="grid gap-1.5">
           Land
           <NativeSelect

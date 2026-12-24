@@ -15,8 +15,9 @@ import {
   Sun,
 } from "lucide-react";
 import type { Dashboard } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, storeNames, storeOf } from "@/lib/utils";
 import { Brand, Credit, api, message, stamp, Empty } from "./common";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Switch } from "./ui/switch";
@@ -203,7 +204,7 @@ export default function Workspace({
                 >
                   {apps.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.country} · {a.name}
+                      {a.country} · {storeNames[storeOf(a.appId)]} · {a.name}
                     </option>
                   ))}
                 </NativeSelect>
@@ -219,9 +220,14 @@ export default function Workspace({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="text-xl font-semibold tracking-tight">
-                    {data.app.name}
-                  </h1>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-xl font-semibold tracking-tight">
+                      {data.app.name}
+                    </h1>
+                    <Badge variant="secondary">
+                      {storeNames[storeOf(data.app.appId)]}
+                    </Badge>
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {region(data.app.country)} · ID {data.app.appId} ·{" "}
                     {data.app.checked
@@ -255,6 +261,7 @@ export default function Workspace({
       {picker && (
         <AppPicker
           initialCountry={app?.country ?? "DE"}
+          initialStore={app ? storeOf(app.appId) : "apple"}
           close={() => setPicker(false)}
         />
       )}

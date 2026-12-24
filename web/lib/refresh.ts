@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { lookup, rank, reviews, search } from "./apple";
+import { rank } from "./apple";
 import { all, atomic, one, run } from "./db";
+import { provider } from "./provider";
 import { rating, type App } from "./store";
 
 export const day = 86400000;
@@ -25,6 +26,7 @@ export function claim(now = Date.now()) {
 }
 export async function refresh(app: App, pause = 3100) {
   const { id, appId, country } = app;
+  const { lookup, reviews, search } = provider(appId);
   const issues: string[] = [];
   try {
     const item = await lookup(appId, country);

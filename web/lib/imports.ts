@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { parse } from "csv-parse/sync";
 import { atomic, one, Problem, run } from "./db";
-export const appId = z.string().regex(/^[1-9]\d{0,14}$/);
+export const appId = z
+  .string()
+  .max(255)
+  .regex(/^([1-9]\d{0,14}|[a-z]\w*(\.[a-z]\w*)+)$/i);
 const count = z.int().nonnegative();
 const date = z.iso.date();
 const ga = z.strictObject({ date, activeUsers: count, sessions: count });

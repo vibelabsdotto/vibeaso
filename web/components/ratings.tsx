@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Data } from "@/lib/store";
+import { storeOf } from "@/lib/utils";
 import { Panel, Export, Empty, stamp, number } from "./common";
 import { NativeSelect } from "./ui/native-select";
 import {
@@ -11,13 +12,16 @@ import {
   TableCell,
 } from "./ui/table";
 export function Ratings({ data }: { data: Data }) {
+  const google = storeOf(data.app.appId) === "google";
   const [stars, setStars] = useState(0);
   const reviews = data.reviews.filter((r) => !stars || r.stars === stars);
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <Panel
         title="Bewertungsverlauf"
-        description="Letzte 90 Messungen aus Apple Lookup"
+        description={
+          "Letzte 90 Messungen aus " + (google ? "Google Play" : "Apple Lookup")
+        }
         action={
           <Export id={data.app.id} kind="ratings">
             Bewertungen CSV
@@ -46,7 +50,8 @@ export function Ratings({ data }: { data: Data }) {
       <Panel
         title="Rezensionen"
         description={
-          "Apple RSS · bis zu 150 zuletzt erfasste Einträge" +
+          (google ? "Google Play" : "Apple RSS") +
+          " · bis zu 150 zuletzt erfasste Einträge" +
           (data.app.limited ? " · Weitere Einträge möglich" : "")
         }
         action={
@@ -86,7 +91,7 @@ export function Ratings({ data }: { data: Data }) {
                     {stamp(r.at)}
                   </span>
                 </div>
-                <h3 className="font-medium">{r.title}</h3>
+                {r.title && <h3 className="font-medium">{r.title}</h3>}
                 <p className="whitespace-pre-line text-muted-foreground">
                   {r.content}
                 </p>

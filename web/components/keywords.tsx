@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, ChevronRight, Plus, Trash2 } from "lucide-react";
 import type { Data, Snapshot } from "@/lib/store";
 import type { Listing } from "@/lib/apple";
+import { storeOf } from "@/lib/utils";
 import {
   api,
   Drawer,
@@ -30,7 +31,15 @@ import {
 
 type Keyword = Data["keywords"][number];
 const position = (s?: Snapshot) =>
-  !s ? "Offen" : s.rank === null ? "Kein Treffer" : "#" + s.rank;
+  !s
+    ? "Offen"
+    : s.rank
+      ? "#" + s.rank
+      : s.total > 1
+        ? "Nicht unter den ersten " + s.total
+        : s.total
+          ? "Nicht unter den Treffern"
+          : "Keine Treffer";
 function change(k: Keyword) {
   const [a, b] = k.history;
   if (!a?.rank || !b?.rank) return "–";
@@ -141,7 +150,10 @@ function Detail({
   return (
     <Drawer
       title={keyword.term}
-      description="Bis zu 90 Messungen · Reihenfolge der iTunes-Suche"
+      description={
+        "Bis zu 90 Messungen · Reihenfolge der " +
+        (storeOf(app.appId) === "google" ? "Google-Play-Suche" : "iTunes-Suche")
+      }
       close={close}
     >
       {keyword.issue && <p role="alert">{keyword.issue}</p>}
@@ -176,7 +188,7 @@ function Detail({
                   {s.total} Ergebnisse
                 </span>
               </span>
-              <strong>{position(s)}</strong>
+              <strong className="text-right">{position(s)}</strong>
               <ChevronRight size={16} />
             </button>
           ))}
@@ -258,6 +270,7 @@ export function Keywords({
   overview: boolean;
 }) {
   const { keywords, app, ratings } = data;
+  const google = storeOf(app.appId) === "google";
   const [adding, setAdding] = useState(false),
     [selected, setSelected] = useState<number>(),
     [filter, setFilter] = useState("");
@@ -299,7 +312,7 @@ export function Keywords({
             <Stat
               label="Bewertungen"
               value={number(ratings[0]?.count)}
-              hint="Laut Apple Lookup"
+              hint={"Laut " + (google ? "Google Play" : "Apple Lookup")}
             />
           </div>
           {!!measured.length && (
@@ -315,7 +328,7 @@ export function Keywords({
                     ["4 – 10", 4, 10],
                     ["11 – 30", 11, 30],
                     ["31 – 100", 31, 100],
-                    ["Ohne Treffer", 101, 101],
+                    ["Ohne Rang", 101, 101],
                   ].map(([label, min, max]) => {
                     const count = measured.filter((k) => {
                       const r = k.history[0].rank ?? 101;
@@ -356,9 +369,11 @@ export function Keywords({
                     <Badge variant="secondary">
                       {"★".repeat(data.reviews[0].stars)}
                     </Badge>
-                    <p className="line-clamp-1 font-medium">
-                      {data.reviews[0].title}
-                    </p>
+                    {data.reviews[0].title && (
+                      <p className="line-clamp-1 font-medium">
+                        {data.reviews[0].title}
+                      </p>
+                    )}
                     <p className="line-clamp-3 text-muted-foreground">
                       {data.reviews[0].content}
                     </p>
@@ -373,7 +388,11 @@ export function Keywords({
       )}
       <Panel
         title={overview ? "Keyword-Ränge" : "Keywords"}
-        description="iTunes Search · bis zu 100 Treffer je Abfrage"
+        description={
+          google
+            ? "Google-Play-Suche · meist rund 30 Treffer je Abfrage"
+            : "iTunes Search · bis zu 100 Treffer je Abfrage"
+        }
         action={add}
       >
         {!keywords.length ? (
@@ -426,7 +445,9 @@ export function Keywords({
                         </p>
                       )}
                     </TableCell>
-                    <TableCell>{position(k.history[0])}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      {position(k.history[0])}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {change(k)}
                     </TableCell>

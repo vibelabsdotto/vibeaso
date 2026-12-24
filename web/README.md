@@ -4,21 +4,36 @@ Deutsche Web-Portierung von [OpenASO](https://github.com/hubab1/OpenASO), Copyri
 
 ## Arbeitsablauf
 
-1. App und Land hinzufügen. Die Suche akzeptiert einen Namen oder die numerische App-ID. Dieselbe App lässt sich für mehrere Länder speichern und über das Auswahlfeld wechseln.
+1. Store (App Store oder Google Play), Land und App hinzufügen. Die Suche akzeptiert einen Namen oder die App-ID, im App Store eine Zahl, bei Google Play den Paketnamen wie `com.beispiel.app`. Dieselbe App lässt sich für mehrere Länder und in beiden Stores speichern und über das Auswahlfeld wechseln.
 2. Unter **Keywords** einzelne Begriffe oder Listen mit Kommas, Semikolons oder Zeilenumbrüchen einfügen. CSV-Dateien benötigen eine Spalte `Keyword`. Optionale Spalten `App Id` und `Country` müssen zur Auswahl passen. Pro Import sind 100 Begriffe und pro App und Land 200 Keywords möglich. Vorschläge verwenden Wörter aus dem eigenen Titel und den ersten zehn Treffern der letzten Messungen.
 3. **Aktualisieren** ruft Bewertungen, Suchergebnisse und Rezensionen ab. Die tägliche Option ist anfangs aus. Jeder Start setzt den nächsten fälligen Lauf bei aktivem Zeitplan auf 24 Stunden später. Ein laufender Node-Prozess verarbeitet fällige Aufträge auch ohne geöffneten Browser. SQLite speichert Warteschlange und Zeitplan. Bei Unterbrechung wird der Auftrag nach Ablauf der zweiminütigen Sperre erneut versucht.
-4. Eine Keyword-Zeile öffnet die letzten 90 Messungen. Eine Messung zeigt ihre damaligen Treffer. Der Trend vergleicht die letzten beiden verfügbaren Ränge. **Bewertungen** zeigt die letzten 90 Messungen und bis zu 150 zuletzt erfasste Rezensionen. Die CSV-Exporte enthalten die aktuellen Keywords bzw. den gesamten gespeicherten Rang- oder Bewertungsverlauf. Zeitstempel im Export sind UTC, die Oberfläche verwendet Berliner Zeit.
+4. Eine Keyword-Zeile öffnet die letzten 90 Messungen. Eine Messung zeigt ihre damaligen Treffer. Der Trend vergleicht die letzten beiden verfügbaren Ränge. Steht die eigene App nicht in der Trefferliste, nennt die Anzeige die Trefferzahl dieser Messung, etwa „Nicht unter den ersten 30“. **Bewertungen** zeigt die letzten 90 Messungen und bis zu 150 zuletzt erfasste Rezensionen. Die CSV-Exporte enthalten die aktuellen Keywords bzw. den gesamten gespeicherten Rang- oder Bewertungsverlauf. Zeitstempel im Export sind UTC, die Oberfläche verwendet Berliner Zeit.
 5. **Quellen** zeigt separat importierte Tageswerte pro App-ID. Alle Länder derselben App teilen diese Daten.
 
 ## Daten und Grenzen
 
-Nur öffentliche Lesezugriffe auf iTunes Search und Lookup für iPhone-Apps sowie Apple Reviews RSS. Bei der Suche erhalten die Apple-Dienste den Suchbegriff, das Land oder die App-ID. Die App sendet keine importierten Kennzahlen an Apple. Keine Store- oder Google-Konten, OAuth, Werbung, Tracking-Skripte oder extern geladenen Schriften.
+Nur öffentliche Lesezugriffe auf iTunes Search und Lookup für iPhone-Apps, Apple Reviews RSS und die Webseiten von Google Play. Bei der Suche erhält der jeweilige Store den Suchbegriff, das Land oder die App-ID, Google Play zusätzlich die Sprache. Die App sendet keine importierten Kennzahlen an die Stores. Keine Store- oder Google-Konten, OAuth, Werbung, Tracking-Skripte oder extern geladenen Schriften.
 
-Die Rangfolge entspricht dem iTunes-Fallback von OpenASO. Die erste Position ist 1. Wie in `RankingMatcher.swift` hat die Store-ID Vorrang vor der Bundle-ID. Bis zu 100 Ergebnisse werden gespeichert. Die App-Store-Oberfläche kann anders sortieren. Ein fehlender Treffer ist kein Rang. Abruffehler sind gesondert sichtbar. Lookup liefert Durchschnitt und Anzahl. RSS verwendet den Länderpfad, lädt maximal drei Seiten mit je bis zu 50 Rezensionen und dedupliziert nach ID. Die Anzeige ist ein Ausschnitt. Weder vollständige historische Store-Daten noch Suchvolumen, bezahlte Kennzahlen oder Antworten auf Rezensionen sind verfügbar. Die Liste der Storefront-Codes stammt aus OpenASO.
+### App Store
+
+Die Rangfolge entspricht dem iTunes-Fallback von OpenASO. Die erste Position ist 1. Wie in `RankingMatcher.swift` hat die Store-ID Vorrang vor der Bundle-ID. Bis zu 100 Ergebnisse werden gespeichert. Die App-Store-Oberfläche kann anders sortieren. Lookup liefert Durchschnitt und Anzahl. RSS verwendet den Länderpfad, lädt maximal drei Seiten mit je bis zu 50 Rezensionen und dedupliziert nach ID. Die Anzeige ist ein Ausschnitt. Die Liste der Storefront-Codes stammt aus OpenASO.
+
+### Google Play
+
+Der Abruf nutzt [google-play-scraper](https://github.com/facundoolano/google-play-scraper) (MIT). Den Store bestimmt allein die App-ID: Paketnamen enthalten immer einen Punkt, App-Store-IDs sind Zahlen. Das Datenbankschema ist deshalb unverändert.
+
+- **Tiefe:** Eine Suche liefert meist rund 30 Treffer, bei Markennamen weniger. Für einzelne Begriffe liefert Google Play weitere Seiten, dann speichert VibeASO bis zu 100. Maßgeblich ist die Trefferzahl der jeweiligen Messung.
+- **Sprache:** Sie folgt aus dem Land über `Intl.Locale("und-<Land>").maximize().language`, zum Beispiel `de` für DE, AT und CH, `en` für US, GB und CA, `nl` für BE und `hi` für IN. Für CN, HK, MO und TW wird `zh-<Land>` gesendet. Kennt Google Play eine Sprache nicht, wählt es selbst eine andere.
+- **Bewertungen:** Durchschnitt und Anzahl fehlen, solange Google Play für die App in diesem Land keine zeigt. Bis zu 150 neueste Rezensionen in der verwendeten Sprache, ohne Titel, da Google Play keine Titel kennt.
+- **Leere Antworten:** Null Treffer gelten nur, wenn Google Play ausdrücklich „Keine Ergebnisse“ meldet. Jede andere leere oder unlesbare Antwort ist ein Abruffehler und wird nicht als Messung gespeichert.
+
+### Für beide Stores
+
+Ein fehlender Treffer ist kein Rang. Abruffehler sind gesondert sichtbar, vorhandene Messungen bleiben erhalten. Weder vollständige historische Store-Daten noch Suchvolumen, bezahlte Kennzahlen oder Antworten auf Rezensionen sind verfügbar.
 
 ## Lokaler JSON-Import
 
-Im Bereich **Quellen** eine UTF-8-Datei auswählen oder innerhalb einer gültigen Sitzung `POST /api/metrics/import` verwenden. Der Browser sendet das Sitzungscookie. Erforderlich sind die Header `Content-Type: application/json`, `X-VibeASO: 1` und `Origin` exakt wie `VIBEASO_ORIGIN`. Der gesamte Request-Body darf maximal **1 MiB (1.048.576 Bytes)** groß sein. Pro Datei sind 1 bis 5.000 Zeilen einer Quelle und eine bereits erfasste App-ID zulässig.
+Im Bereich **Quellen** eine UTF-8-Datei auswählen oder innerhalb einer gültigen Sitzung `POST /api/metrics/import` verwenden. Der Browser sendet das Sitzungscookie. Erforderlich sind die Header `Content-Type: application/json`, `X-VibeASO: 1` und `Origin` exakt wie `VIBEASO_ORIGIN`. Der gesamte Request-Body darf maximal **1 MiB (1.048.576 Bytes)** groß sein. Pro Datei sind 1 bis 5.000 Zeilen einer Quelle und eine bereits erfasste App-ID (Zahl oder Paketname) zulässig.
 
 Beispiel für `ga4-app` (für `ga4-web` nur den Quellnamen ändern)
 
@@ -33,6 +48,29 @@ Beispiel für `gsc`
 ```
 
 Nur diese Felder sind zulässig. Keine Nutzer-, Konto- oder Ereignisdaten. Datum im Format YYYY-MM-DD, Zählwerte als nichtnegative ganze Zahlen und durchschnittliche Position als positive Zahl. Identische Zeilen zählen einmal. Widersprüche innerhalb einer Datei verwerfen den gesamten Import. Eine spätere Datei ersetzt geänderte Tageswerte pro App, Quelle und Datum. Die Antwort enthält `days` und `changed`. Aktive Nutzer werden nie über Tage summiert.
+
+## Lesezugriff als JSON
+
+Innerhalb einer gültigen Sitzung liefert `GET /api/apps` alle erfassten Apps und `GET /api/dashboard?id=<id>` die Daten einer App: Keywords mit den letzten 90 Messungen, Bewertungen, Rezensionen, Tageswerte und Vorschläge. `<id>` ist das Feld `id` aus der App-Liste.
+
+## CLI
+
+[`scripts/vibeaso.mjs`](scripts/vibeaso.mjs) ist eine einzelne Datei und läuft mit Node.js 24 ohne `npm install`.
+
+```sh
+node scripts/vibeaso.mjs apps
+node scripts/vibeaso.mjs search "golf schwung" --store google --country DE
+node scripts/vibeaso.mjs add to.vibelabs.golf --country DE
+node scripts/vibeaso.mjs keywords add 2 "golfschwung, golf training"
+node scripts/vibeaso.mjs refresh 2 --wait
+node scripts/vibeaso.mjs show 2 --json
+node scripts/vibeaso.mjs competitors 2 golfschwung
+node scripts/vibeaso.mjs export 2 history > verlauf.csv
+```
+
+Dazu kommen `keywords remove <id> <begriff>` (löscht auch den Verlauf) und `daily <id> on|off`. `--json` gibt es bei jedem Befehl, `--help` zeigt alle Optionen. Fehler stehen auf stderr, der Exitcode ist dann ungleich 0. Das gilt auch, wenn `refresh --wait` mit Abruffehlern endet oder die Höchstdauer überschreitet (300 Sekunden plus 10 je Keyword, änderbar mit `--timeout`). In `show --json` bedeutet `rank: null` mit gesetztem `at`, dass die App nicht unter den `total` Treffern war. Ohne `at` gibt es noch keine Messung.
+
+Das Passwort kommt aus `VIBEASO_PASSWORD`, sonst aus der gleichnamigen Zeile in `~/.config/vibeaso/production.env`. Die Adresse kommt aus `VIBEASO_ORIGIN`, sonst gilt `https://vibeaso.vibelabs.to`. Die Sitzung liegt je Adresse mit Dateirechten 0600 in `~/.cache/vibeaso/`. Jeder Aufruf meldet sich höchstens einmal an, damit die gemeinsame Login-Sperre nicht greift.
 
 ## Container
 
@@ -62,4 +100,4 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Der Browserlauf startet den gebauten Standalone-Server, prüft Zugriffsgrenzen und die [Arbeitsseiten](../docs/feature-map.md) mit gefüllter Datenbank. Mit `LIVE_SEARCH` als öffentlichem App-Namen und optional `LIVE_TERMS` als Begriffsliste verwendet er die öffentlichen Apple-Endpunkte. `PROOF_DIR` aktiviert lokale Screenshots und Video ohne Passworteingabe.
+Der Browserlauf startet den gebauten Standalone-Server, prüft Zugriffsgrenzen und die [Arbeitsseiten](../docs/feature-map.md) mit gefüllter Datenbank. Mit `LIVE_SEARCH` als öffentlichem App-Namen und optional `LIVE_TERMS` als Begriffsliste verwendet er die öffentlichen Apple-Endpunkte. Google Play ist im Browserlauf nicht enthalten. `PROOF_DIR` aktiviert lokale Screenshots und Video ohne Passworteingabe.
